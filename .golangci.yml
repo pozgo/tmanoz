@@ -1,0 +1,58 @@
+# =============================================================================
+# TManOZ - golangci-lint Configuration
+# =============================================================================
+
+run:
+  timeout: 5m
+  go: '1.23'
+
+linters:
+  enable:
+    - errcheck
+    - gosimple
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - gofmt
+    - goimports
+    - misspell
+    - unconvert
+    - bodyclose
+    - noctx
+    - gosec
+    - copyloopvar # Replaced deprecated exportloopref
+
+linters-settings:
+  errcheck:
+    check-type-assertions: true
+    check-blank: true
+  govet:
+    enable:
+      - shadow
+  gofmt:
+    simplify: true
+  misspell:
+    locale: US
+  gosec:
+    excludes:
+      - G104 # Unhandled errors (we handle intentionally in some places)
+      - G304 # File path provided as taint input (we validate paths)
+
+issues:
+  exclude-rules:
+    # Exclude some linters from running on tests files
+    - path: _test\.go
+      linters:
+        - gosec
+        - noctx
+    # Exclude some gosec messages
+    - linters:
+        - gosec
+      text: "G114" # Use of net/http serve function that has no support for setting timeouts
+
+output:
+  formats:
+    - format: colored-line-number
+  print-issued-lines: true
+  print-linter-name: true

@@ -1,0 +1,73 @@
+# =============================================================================
+# TManOZ - Docker Ignore File
+# =============================================================================
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Build artifacts
+bin/
+dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test artifacts
+*.test
+*.out
+coverage.out
+coverage.html
+
+# Data directory (should be mounted as volume)
+data/
+*.db
+*.db-journal
+
+# Documentation
+*.md
+!README.md
+docs/
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+.travis.yml
+
+# Docker files (don't include in context)
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Development files
+.env
+.env.*
+*.local
+Makefile
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Serena MCP files
+.serena/
+
+# Test data
+testdata/
+
+# Scripts (not needed in image)
+scripts/
+
+# Misc
+*.log
+*.tmp

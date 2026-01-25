@@ -1,0 +1,29 @@
+# =============================================================================
+# TManOZ - Production Docker Compose Override
+# =============================================================================
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# =============================================================================
+
+services:
+  tmanoz:
+    # Use specific version tag in production
+    # image: pozgo/tmanoz:v1.0.0
+    restart: always
+    environment:
+      # Enable authentication in production
+      - TMANOZ_AUTH_USER=${TMANOZ_AUTH_USER:?TMANOZ_AUTH_USER is required}
+      - TMANOZ_AUTH_PASS=${TMANOZ_AUTH_PASS:?TMANOZ_AUTH_PASS is required}
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 64M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

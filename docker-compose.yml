@@ -1,0 +1,45 @@
+# =============================================================================
+# TManOZ - Docker Compose Configuration
+# =============================================================================
+# Usage:
+#   Development:  docker-compose up -d
+#   Production:   docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# =============================================================================
+
+services:
+  tmanoz:
+    image: pozgo/tmanoz:latest
+    container_name: tmanoz
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      # Persistent data storage
+      - tmanoz_data:/app/data
+    environment:
+      # Server configuration
+      - TMANOZ_PORT=8080
+      - TMANOZ_DATA_DIR=/app/data
+      - TMANOZ_THEME=system
+      # Authentication (uncomment to enable)
+      # - TMANOZ_AUTH_USER=admin
+      # - TMANOZ_AUTH_PASS=changeme
+      # Timezone
+      - TZ=UTC
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    # Security options
+    security_opt:
+      - no-new-privileges:true
+    # Read-only root filesystem (data dir is volume)
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=10M
+
+volumes:
+  tmanoz_data:
+    driver: local

@@ -1,0 +1,147 @@
+package components
+
+import (
+	"fmt"
+	"github.com/pozgo/tmanoz/internal/models"
+)
+
+// truncate truncates a string to maxLen characters
+func truncate(s string, maxLen int) string {
+	if len(s) <= maxLen {
+		return s
+	}
+	return s[:maxLen-3] + "..."
+}
+
+// priorityDot returns the priority indicator HTML
+func priorityDot(priority string) string {
+	switch priority {
+	case "high":
+		return "text-error"
+	case "medium":
+		return "text-warning"
+	case "low":
+		return "text-success"
+	default:
+		return "text-ghost"
+	}
+}
+
+templ SummarySidebar() {
+	<div class="hidden lg:block w-80 bg-base-100 border-l border-base-300 overflow-y-auto">
+		<div class="p-4">
+			<h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+				<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+				</svg>
+				Upcoming Tasks
+			</h2>
+			<div id="summary-panel" hx-get="/api/summary" hx-trigger="load, taskChanged from:body" hx-swap="innerHTML">
+				<!-- Summary content loaded via HTMX -->
+				<div class="flex justify-center py-4">
+					<span class="loading loading-spinner loading-md"></span>
+				</div>
+			</div>
+		</div>
+	</div>
+}
+
+templ SummaryContent(summary *models.TaskSummary) {
+	// Overdue section
+	if len(summary.Overdue) > 0 {
+		<div class="mb-4">
+			<h3 class="font-semibold text-error flex items-center gap-2 mb-2">
+				<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+				</svg>
+				Overdue
+				<span class="badge badge-error badge-sm">{ fmt.Sprintf("%d", len(summary.Overdue)) }</span>
+			</h3>
+			<div class="space-y-2">
+				for _, task := range summary.Overdue {
+					@SummaryTaskCard(&task, "error")
+				}
+			</div>
+		</div>
+	}
+	// Today section
+	<div class="mb-4">
+		<h3 class="font-semibold text-warning flex items-center gap-2 mb-2">
+			<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+			</svg>
+			Today
+			<span class="badge badge-warning badge-sm">{ fmt.Sprintf("%d", len(summary.Today)) }</span>
+		</h3>
+		if len(summary.Today) > 0 {
+			<div class="space-y-2">
+				for _, task := range summary.Today {
+					@SummaryTaskCard(&task, "warning")
+				}
+			</div>
+		} else {
+			<p class="text-base-content/50 text-sm italic">No tasks due today</p>
+		}
+	</div>
+	// Tomorrow section
+	<div class="mb-4">
+		<h3 class="font-semibold text-info flex items-center gap-2 mb-2">
+			<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+			</svg>
+			Tomorrow
+			<span class="badge badge-info badge-sm">{ fmt.Sprintf("%d", len(summary.Tomorrow)) }</span>
+		</h3>
+		if len(summary.Tomorrow) > 0 {
+			<div class="space-y-2">
+				for _, task := range summary.Tomorrow {
+					@SummaryTaskCard(&task, "info")
+				}
+			</div>
+		} else {
+			<p class="text-base-content/50 text-sm italic">No tasks due tomorrow</p>
+		}
+	</div>
+	// No date section (collapsible)
+	if len(summary.NoDate) > 0 {
+		<div class="collapse collapse-arrow bg-base-200 rounded-lg">
+			<input type="checkbox"/>
+			<div class="collapse-title font-semibold text-base-content/70 flex items-center gap-2 py-2 min-h-0">
+				<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+				</svg>
+				No Due Date
+				<span class="badge badge-ghost badge-sm">{ fmt.Sprintf("%d", len(summary.NoDate)) }</span>
+			</div>
+			<div class="collapse-content">
+				<div class="space-y-2 pt-2">
+					for _, task := range summary.NoDate {
+						@SummaryTaskCard(&task, "ghost")
+					}
+				</div>
+			</div>
+		</div>
+	}
+}
+
+templ SummaryTaskCard(task *models.Task, accentColor string) {
+	<div
+		class={ fmt.Sprintf("card card-compact bg-base-100 shadow-sm cursor-pointer hover:shadow-md transition-shadow border-l-4 border-%s", accentColor) }
+		onclick={ templ.JSFuncCall("openTaskModal", task.ID) }
+	>
+		<div class="card-body p-2">
+			<div class="flex items-start gap-2">
+				<span class={ priorityDot(task.Priority) } title={ task.Priority + " Priority" }>●</span>
+				<div class="flex-1 min-w-0">
+					<p class="font-medium text-sm truncate" title={ task.Title }>{ truncate(task.Title, 30) }</p>
+					<p class="text-xs text-base-content/60">{ task.ColumnName }</p>
+				</div>
+				if task.TimeSpent > 0 {
+					<svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+					</svg>
+				}
+			</div>
+		</div>
+	</div>
+}

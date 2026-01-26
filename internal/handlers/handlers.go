@@ -106,6 +106,9 @@ func (h *Handler) Router() http.Handler {
 
 		// Theme
 		r.Post("/theme", h.ToggleTheme)
+
+		// Summary sidebar
+		r.Get("/summary", h.GetSummary)
 	})
 
 	return h.csrfHandler

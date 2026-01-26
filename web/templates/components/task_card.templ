@@ -1,0 +1,75 @@
+package components
+
+import (
+	"fmt"
+	"github.com/pozgo/tmanoz/internal/models"
+)
+
+// formatPriority returns the badge class for a priority level
+func formatPriority(priority string) string {
+	switch priority {
+	case "high":
+		return "badge badge-error badge-sm"
+	case "medium":
+		return "badge badge-warning badge-sm"
+	case "low":
+		return "badge badge-success badge-sm"
+	default:
+		return "badge badge-ghost badge-sm"
+	}
+}
+
+// dueDateClass returns the CSS class for due date based on status
+func dueDateClass(task *models.Task) string {
+	if task.IsOverdue() {
+		return "badge badge-error badge-sm"
+	}
+	if task.IsDueSoon() {
+		return "badge badge-warning badge-sm"
+	}
+	return "badge badge-outline badge-sm"
+}
+
+templ TaskCard(task *models.Task) {
+	<div
+		class="task-card card bg-base-200 shadow-sm mb-2 cursor-pointer hover:shadow-md"
+		data-task-id={ fmt.Sprintf("%d", task.ID) }
+		onclick={ templ.JSFuncCall("openTaskModal", task.ID) }
+	>
+		<div class="card-body p-3">
+			<h3 class="card-title text-sm">{ task.Title }</h3>
+			<div class="flex flex-wrap gap-1 mt-2">
+				<span class={ formatPriority(task.Priority) }>{ task.Priority }</span>
+				if task.DueDate.Valid {
+					<span class={ dueDateClass(task) }>{ task.DueDate.Time.Format("Jan 2") }</span>
+				}
+				if task.TimeSpent > 0 {
+					<span class="badge badge-ghost badge-sm">{ task.FormattedTimeSpent() }</span>
+				}
+				@TaskLabels(task, 3)
+			</div>
+		</div>
+	</div>
+}
+
+templ TaskLabels(task *models.Task, maxLabels int) {
+	if len(task.ResolvedLabels) > 0 {
+		for i, label := range task.ResolvedLabels {
+			if i < maxLabels {
+				<span class={ fmt.Sprintf("badge badge-%s badge-sm", label.Color) }>{ label.Name }</span>
+			}
+		}
+		if len(task.ResolvedLabels) > maxLabels {
+			<span class="badge badge-ghost badge-sm">+{ fmt.Sprintf("%d", len(task.ResolvedLabels)-maxLabels) }</span>
+		}
+	} else {
+		for i, label := range task.GetLabels() {
+			if i < maxLabels {
+				<span class="badge badge-primary badge-outline badge-sm">{ label }</span>
+			}
+		}
+		if len(task.GetLabels()) > maxLabels {
+			<span class="badge badge-ghost badge-sm">+{ fmt.Sprintf("%d", len(task.GetLabels())-maxLabels) }</span>
+		}
+	}
+}

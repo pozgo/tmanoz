@@ -27,12 +27,18 @@ RUN apk add --no-cache clang lld git \
 
 WORKDIR /app
 
+# Install templ for generating templates
+RUN go install github.com/a-h/templ/cmd/templ@latest
+
 # Copy go mod files first for better layer caching
 COPY go.mod go.sum ./
 RUN go mod download && go mod verify
 
 # Copy source code
 COPY . .
+
+# Generate Templ templates
+RUN templ generate
 
 # Run tests (only on build platform, skip for cross-compilation)
 RUN if [ "$(xx-info arch)" = "$(uname -m | sed 's/x86_64/amd64/' | sed 's/aarch64/arm64/')" ]; then \

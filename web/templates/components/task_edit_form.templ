@@ -1,0 +1,58 @@
+package components
+
+import (
+	"fmt"
+	"github.com/pozgo/tmanoz/internal/models"
+)
+
+// TaskEditForm renders the edit form for a task (legacy form-based edit)
+templ TaskEditForm(task *models.Task) {
+	<form method="dialog">
+		<button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
+	</form>
+	<h3 class="font-bold text-lg mb-4">Edit Task</h3>
+	<form
+		hx-put={ fmt.Sprintf("/api/tasks/%d", task.ID) }
+		hx-target="#board"
+		hx-swap="innerHTML"
+		class="space-y-4"
+	>
+		<div class="form-control">
+			<label class="label"><span class="label-text">Title</span></label>
+			<input
+				type="text"
+				name="title"
+				value={ task.Title }
+				class="input input-bordered"
+				required
+			/>
+		</div>
+		<div class="form-control">
+			<label class="label"><span class="label-text">Description (Markdown)</span></label>
+			<textarea name="description" class="textarea textarea-bordered h-32">{ task.Description }</textarea>
+		</div>
+		<div class="grid grid-cols-2 gap-4">
+			<div class="form-control">
+				<label class="label"><span class="label-text">Priority</span></label>
+				<select name="priority" class="select select-bordered">
+					<option value="low" selected?={ task.Priority == "low" }>Low</option>
+					<option value="medium" selected?={ task.Priority == "medium" }>Medium</option>
+					<option value="high" selected?={ task.Priority == "high" }>High</option>
+				</select>
+			</div>
+			<div class="form-control">
+				<label class="label"><span class="label-text">Due Date</span></label>
+				<input
+					type="date"
+					name="due_date"
+					value={ dueDateValue(task) }
+					class="input input-bordered"
+				/>
+			</div>
+		</div>
+		<div class="modal-action">
+			<button type="button" class="btn" onclick="taskModal.close()">Cancel</button>
+			<button type="submit" class="btn btn-primary" onclick="taskModal.close()">Save Changes</button>
+		</div>
+	</form>
+}

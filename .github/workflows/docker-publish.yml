@@ -12,6 +12,7 @@ on:
   push:
     branches:
       - main
+      - dev
       - develop
     tags:
       - 'v*.*.*'
@@ -59,7 +60,7 @@ jobs:
           images: ${{ env.IMAGE_NAME }}
           tags: |
             # Branch builds get 'dev' tag
-            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
+            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/develop' }}
             # Semantic version tags
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}

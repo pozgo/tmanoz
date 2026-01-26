@@ -1,0 +1,102 @@
+package components
+
+import (
+	"fmt"
+	"github.com/pozgo/tmanoz/internal/models"
+)
+
+// DaisyUI color options for labels
+var colorOptions = []string{
+	"primary", "secondary", "accent", "neutral",
+	"info", "success", "warning", "error",
+}
+
+// LabelsModal renders the complete labels management modal with backdrop
+templ LabelsModal() {
+	<dialog id="labelsModal" class="modal">
+		<div class="modal-box" id="labelsModalContent">
+			<!-- Content loaded via HTMX -->
+		</div>
+		<form method="dialog" class="modal-backdrop">
+			<button>close</button>
+		</form>
+	</dialog>
+}
+
+// LabelsManagerContent renders the content of the labels management modal
+templ LabelsManagerContent(labels []models.Label) {
+	<h3 class="font-bold text-lg mb-4">Manage Labels</h3>
+	<div id="labels-list" class="space-y-2 max-h-64 overflow-y-auto mb-4">
+		@LabelsList(labels)
+	</div>
+	<div class="divider">Add New Label</div>
+	<form hx-post="/api/labels" hx-target="#labels-list" hx-swap="innerHTML" class="flex gap-2 items-end">
+		<div class="form-control flex-1">
+			<label class="label"><span class="label-text">Name</span></label>
+			<input
+				type="text"
+				name="name"
+				placeholder="e.g., bug, feature, urgent"
+				class="input input-bordered input-sm"
+				required
+			/>
+		</div>
+		<div class="form-control">
+			<label class="label"><span class="label-text">Color</span></label>
+			<select name="color" class="select select-bordered select-sm">
+				@ColorOptions("primary")
+			</select>
+		</div>
+		<button type="submit" class="btn btn-primary btn-sm">Add</button>
+	</form>
+	<div class="modal-action">
+		<button class="btn" onclick="labelsModal.close()">Done</button>
+	</div>
+}
+
+// LabelsList renders the list of existing labels
+templ LabelsList(labels []models.Label) {
+	if len(labels) == 0 {
+		<p class="text-base-content/50 text-center py-4">No labels yet. Create one below!</p>
+	} else {
+		for _, label := range labels {
+			@LabelItem(label)
+		}
+	}
+}
+
+// LabelItem renders a single label item with edit/delete controls
+templ LabelItem(label models.Label) {
+	<div class="flex items-center gap-2 p-2 bg-base-200 rounded-lg" id={ fmt.Sprintf("label-%d", label.ID) }>
+		<span class={ fmt.Sprintf("badge badge-%s", label.Color) }>{ label.Name }</span>
+		<span class="flex-1 font-medium">{ label.Name }</span>
+		<select
+			class="select select-bordered select-xs"
+			hx-put={ fmt.Sprintf("/api/labels/%d", label.ID) }
+			hx-vals={ fmt.Sprintf(`{"name": "%s", "color": event.target.value}`, label.Name) }
+			hx-target="#labels-list"
+			hx-swap="innerHTML"
+			hx-trigger="change"
+		>
+			@ColorOptions(label.Color)
+		</select>
+		<button
+			class="btn btn-ghost btn-xs btn-circle text-error"
+			hx-delete={ fmt.Sprintf("/api/labels/%d", label.ID) }
+			hx-target="#labels-list"
+			hx-swap="innerHTML"
+			hx-confirm={ fmt.Sprintf("Delete label '%s'?", label.Name) }
+		>
+			<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+			</svg>
+		</button>
+	</div>
+}
+
+// ColorOptions renders select options for label colors
+templ ColorOptions(selectedColor string) {
+	for _, color := range colorOptions {
+		<option value={ color } selected?={ color == selectedColor }>{ color }</option>
+	}
+}

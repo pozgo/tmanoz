@@ -1,0 +1,137 @@
+package pages
+
+import (
+	"github.com/pozgo/tmanoz/internal/models"
+	"github.com/pozgo/tmanoz/web/templates/layouts"
+	"github.com/pozgo/tmanoz/web/templates/components"
+)
+
+// Dashboard renders the main kanban board page
+templ Dashboard(board *models.Board, theme string, csrfToken string) {
+	@layouts.Base("TManOZ - Task Manager", theme, csrfToken) {
+		<!-- Navbar -->
+		@components.Navbar(theme)
+		<!-- Main Content Area -->
+		<div class="flex h-[calc(100vh-64px)]">
+			<!-- Board Section -->
+			<div class="flex-1 overflow-hidden">
+				<div class="h-full px-4 py-6 overflow-y-auto">
+					<div class="mb-6">
+						<h1 class="text-3xl font-bold">{ board.Name }</h1>
+						<p class="text-base-content/60">{ board.Description }</p>
+					</div>
+					<div id="board" class="flex gap-4 overflow-x-auto pb-4">
+						@components.Columns(board.Columns)
+					</div>
+				</div>
+			</div>
+			<!-- Summary Sidebar -->
+			@components.SummarySidebar()
+		</div>
+		<!-- Modals -->
+		@components.AddTaskModal(board.Columns)
+		@TaskDetailModal()
+		@components.LabelsModal()
+		<!-- Scripts -->
+		@DashboardScripts()
+	}
+}
+
+// TaskDetailModal renders the task detail modal container
+templ TaskDetailModal() {
+	<dialog id="taskModal" class="modal">
+		<div class="modal-box max-w-2xl" id="taskModalContent">
+			<!-- Content loaded via HTMX -->
+		</div>
+		<form method="dialog" class="modal-backdrop">
+			<button>close</button>
+		</form>
+	</dialog>
+}
+
+// BoardPartial renders just the columns (for HTMX swaps)
+templ BoardPartial(columns []models.Column) {
+	@components.Columns(columns)
+}
+
+// DashboardScripts contains the JavaScript for the dashboard
+templ DashboardScripts() {
+	<script>
+		// Close modal after successful task creation
+		document.body.addEventListener('htmx:afterRequest', function(evt) {
+			if (evt.detail.pathInfo.requestPath === '/api/tasks' && evt.detail.successful) {
+				addTaskModal.close();
+				// Reset the form
+				evt.detail.elt.reset();
+			}
+		});
+
+		// Initialize Sortable for each column
+		function initSortable() {
+			document.querySelectorAll('.task-list').forEach(el => {
+				new Sortable(el, {
+					group: 'tasks',
+					animation: 150,
+					ghostClass: 'sortable-ghost',
+					chosenClass: 'sortable-chosen',
+					onEnd: function(evt) {
+						const taskId = evt.item.dataset.taskId;
+						const newColumnId = evt.to.dataset.columnId;
+						const newPosition = evt.newIndex;
+						
+						fetchWithCSRF('/api/tasks/move', {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json' },
+							body: JSON.stringify({
+								task_id: parseInt(taskId),
+								column_id: parseInt(newColumnId),
+								position: newPosition
+							})
+						});
+					}
+				});
+			});
+		}
+
+		// Initialize on load
+		document.addEventListener('DOMContentLoaded', initSortable);
+
+		// Open task detail modal
+		function openTaskModal(taskId) {
+			htmx.ajax('GET', '/api/tasks/' + taskId, {
+				target: '#taskModalContent',
+				swap: 'innerHTML'
+			}).then(() => {
+				document.getElementById('taskModal').showModal();
+			});
+		}
+
+		// Open labels management modal
+		function openLabelsModal() {
+			htmx.ajax('GET', '/api/labels/modal', {
+				target: '#labelsModalContent',
+				swap: 'innerHTML'
+			}).then(() => {
+				document.getElementById('labelsModal').showModal();
+			});
+		}
+
+		// Open add task modal with column pre-selected
+		function openAddTaskModal(columnId) {
+			// Reset the form first
+			document.querySelector('#addTaskModal form').reset();
+			// Pre-select the column
+			if (columnId) {
+				document.querySelector('#addTaskModal select[name="column_id"]').value = columnId;
+			}
+			addTaskModal.showModal();
+		}
+
+		// Re-initialize sortable after HTMX swap
+		document.body.addEventListener('htmx:afterSwap', function(evt) {
+			if (evt.detail.target.id === 'board') {
+				initSortable();
+			}
+		});
+	</script>
+}

@@ -55,8 +55,14 @@ func (h *Handler) CreateLabel(w http.ResponseWriter, r *http.Request) {
 	}
 
 	slog.Info("label created", "name", name, "color", color)
-	// Return updated labels list as HTML
-	renderLabelsManager(w, h.db)
+	// Return updated labels list as HTML using Templ
+	labels, err := h.db.GetLabels(1)
+	if err != nil {
+		slog.Error("failed to get labels", "error", err)
+		http.Error(w, "Failed to get labels", http.StatusInternalServerError)
+		return
+	}
+	renderLabelsListTempl(w, r, labels)
 }
 
 // UpdateLabel updates a label's name and color
@@ -96,8 +102,14 @@ func (h *Handler) UpdateLabel(w http.ResponseWriter, r *http.Request) {
 	}
 
 	slog.Info("label updated", "labelID", labelID, "name", name, "color", color)
-	// Return updated labels list as HTML
-	renderLabelsManager(w, h.db)
+	// Return updated labels list as HTML using Templ
+	labels, err := h.db.GetLabels(1)
+	if err != nil {
+		slog.Error("failed to get labels", "error", err)
+		http.Error(w, "Failed to get labels", http.StatusInternalServerError)
+		return
+	}
+	renderLabelsListTempl(w, r, labels)
 }
 
 // DeleteLabel deletes a label
@@ -109,18 +121,30 @@ func (h *Handler) DeleteLabel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.db.DeleteLabel(labelID); err != nil {
-		slog.Error("failed to delete label", "error", err, "labelID", labelID)
+	if deleteErr := h.db.DeleteLabel(labelID); deleteErr != nil {
+		slog.Error("failed to delete label", "error", deleteErr, "labelID", labelID)
 		http.Error(w, "Failed to delete label", http.StatusInternalServerError)
 		return
 	}
 
 	slog.Info("label deleted", "labelID", labelID)
-	// Return updated labels list as HTML
-	renderLabelsManager(w, h.db)
+	// Return updated labels list as HTML using Templ
+	labels, err := h.db.GetLabels(1)
+	if err != nil {
+		slog.Error("failed to get labels", "error", err)
+		http.Error(w, "Failed to get labels", http.StatusInternalServerError)
+		return
+	}
+	renderLabelsListTempl(w, r, labels)
 }
 
 // GetLabelsModal returns the label management modal content
 func (h *Handler) GetLabelsModal(w http.ResponseWriter, r *http.Request) {
-	renderLabelsManager(w, h.db)
+	labels, err := h.db.GetLabels(1)
+	if err != nil {
+		slog.Error("failed to get labels", "error", err)
+		http.Error(w, "Failed to get labels", http.StatusInternalServerError)
+		return
+	}
+	renderLabelsManagerTempl(w, r, labels)
 }

@@ -1,0 +1,49 @@
+package components
+
+import (
+	"fmt"
+	"github.com/pozgo/tmanoz/internal/models"
+)
+
+// columnColorClass returns the border color class for a column
+func columnColorClass(color string) string {
+	switch color {
+	case "warning":
+		return "border-warning"
+	case "success":
+		return "border-success"
+	case "error":
+		return "border-error"
+	default:
+		return "border-info"
+	}
+}
+
+templ Column(col models.Column) {
+	<div class="bg-base-100 rounded-lg shadow-md min-w-80 max-w-80 flex flex-col">
+		<div class={ "p-4 border-b-4 " + columnColorClass(col.Color) }>
+			<div class="flex items-center justify-between">
+				<h2 class="text-lg font-semibold">{ col.Name }</h2>
+				<div class="flex items-center gap-2">
+					<span class="badge badge-ghost">{ fmt.Sprintf("%d", len(col.Tasks)) }</span>
+					<button class="btn btn-ghost btn-xs btn-circle" onclick={ templ.JSFuncCall("openAddTaskModal", col.ID) }>
+						<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+						</svg>
+					</button>
+				</div>
+			</div>
+		</div>
+		<div class="p-2 flex-1 column-container task-list" data-column-id={ fmt.Sprintf("%d", col.ID) }>
+			for _, task := range col.Tasks {
+				@TaskCard(&task)
+			}
+		</div>
+	</div>
+}
+
+templ Columns(columns []models.Column) {
+	for _, col := range columns {
+		@Column(col)
+	}
+}

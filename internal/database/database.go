@@ -673,3 +673,73 @@ func (db *DB) ResolveLabelColors(boardID int64, labelNames []string) []models.La
 	}
 	return result
 }
+
+// GetTaskSummary returns tasks grouped by due date category (overdue, today, tomorrow, no date)
+// Only returns tasks that are not in the "Done" column
+func (db *DB) GetTaskSummary(boardID int64) (*models.TaskSummary, error) {
+	// Get the "Done" column ID to exclude completed tasks
+	var doneColumnID int64
+	err := db.QueryRow(`
+		SELECT id FROM columns 
+		WHERE board_id = ? AND LOWER(name) = 'done'
+		LIMIT 1
+	`, boardID).Scan(&doneColumnID)
+	if err != nil {
+		// If no "Done" column exists, use -1 to exclude nothing
+		doneColumnID = -1
+	}
+
+	// Query all tasks with due dates or no due dates, excluding done tasks
+	rows, err := db.Query(`
+		SELECT t.id, t.title, t.description, t.column_id, t.position, t.priority,
+			   t.due_date, t.time_spent, t.time_estimate, t.labels, t.created_at, t.updated_at,
+			   c.name as column_name
+		FROM tasks t
+		JOIN columns c ON t.column_id = c.id
+		WHERE c.board_id = ? AND t.column_id != ?
+		ORDER BY t.due_date ASC, t.priority DESC, t.position ASC
+	`, boardID, doneColumnID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	summary := &models.TaskSummary{
+		Overdue:  []models.Task{},
+		Today:    []models.Task{},
+		Tomorrow: []models.Task{},
+		NoDate:   []models.Task{},
+	}
+
+	for rows.Next() {
+		var task models.Task
+		var columnName string
+		if err := rows.Scan(
+			&task.ID, &task.Title, &task.Description, &task.ColumnID,
+			&task.Position, &task.Priority, &task.DueDate, &task.TimeSpent,
+			&task.TimeEstimate, &task.Labels, &task.CreatedAt, &task.UpdatedAt,
+			&columnName,
+		); err != nil {
+			return nil, err
+		}
+
+		// Resolve label colors
+		task.ResolvedLabels = db.ResolveLabelColors(boardID, task.GetLabels())
+		// Store column name in a way we can access it (we'll add this field)
+		task.ColumnName = columnName
+
+		// Categorize task
+		if !task.DueDate.Valid {
+			summary.NoDate = append(summary.NoDate, task)
+		} else if task.IsOverdue() {
+			summary.Overdue = append(summary.Overdue, task)
+		} else if task.IsDueToday() {
+			summary.Today = append(summary.Today, task)
+		} else if task.IsDueTomorrow() {
+			summary.Tomorrow = append(summary.Tomorrow, task)
+		}
+		// Tasks due later than tomorrow are not included in the summary
+	}
+
+	return summary, rows.Err()
+}

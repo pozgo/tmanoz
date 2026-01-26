@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/pozgo/tmanoz/internal/models"
 )
@@ -658,5 +659,106 @@ func TestGetLabelsByIDs(t *testing.T) {
 				t.Errorf("GetLabelsByIDs() count = %d, want %d", len(labels), tt.wantCount)
 			}
 		})
+	}
+}
+
+func TestGetTaskSummary(t *testing.T) {
+	db := setupTestDB(t)
+
+	// Get today and tomorrow dates as strings for due_date (use local timezone)
+	now := time.Now()
+	today := now.Format("2006-01-02")
+	tomorrow := now.Add(24 * time.Hour).Format("2006-01-02")
+	yesterday := now.Add(-24 * time.Hour).Format("2006-01-02")
+
+	// Create tasks with different due dates
+	// Task due today
+	taskToday, err := db.CreateTask(&models.TaskCreate{
+		Title:    "Task Due Today",
+		ColumnID: 1, // To Do
+		Priority: "high",
+		DueDate:  today,
+	})
+	if err != nil {
+		t.Fatalf("Failed to create task due today: %v", err)
+	}
+
+	// Task due tomorrow
+	taskTomorrow, err := db.CreateTask(&models.TaskCreate{
+		Title:    "Task Due Tomorrow",
+		ColumnID: 1, // To Do
+		Priority: "medium",
+		DueDate:  tomorrow,
+	})
+	if err != nil {
+		t.Fatalf("Failed to create task due tomorrow: %v", err)
+	}
+
+	// Overdue task
+	taskOverdue, err := db.CreateTask(&models.TaskCreate{
+		Title:    "Overdue Task",
+		ColumnID: 2, // In Progress
+		Priority: "high",
+		DueDate:  yesterday,
+	})
+	if err != nil {
+		t.Fatalf("Failed to create overdue task: %v", err)
+	}
+
+	// Task without due date
+	taskNoDate, err := db.CreateTask(&models.TaskCreate{
+		Title:    "No Due Date Task",
+		ColumnID: 1,
+		Priority: "low",
+	})
+	if err != nil {
+		t.Fatalf("Failed to create task without due date: %v", err)
+	}
+
+	// Task in Done column (should be excluded)
+	_, err = db.CreateTask(&models.TaskCreate{
+		Title:    "Done Task",
+		ColumnID: 3, // Done
+		Priority: "medium",
+		DueDate:  today,
+	})
+	if err != nil {
+		t.Fatalf("Failed to create done task: %v", err)
+	}
+
+	// Get summary
+	summary, err := db.GetTaskSummary(1)
+	if err != nil {
+		t.Fatalf("GetTaskSummary() error = %v", err)
+	}
+
+	// Verify summary contents
+	if len(summary.Overdue) != 1 {
+		t.Errorf("Summary.Overdue count = %d, want 1", len(summary.Overdue))
+	} else if summary.Overdue[0].ID != taskOverdue.ID {
+		t.Errorf("Summary.Overdue[0].ID = %d, want %d", summary.Overdue[0].ID, taskOverdue.ID)
+	}
+
+	if len(summary.Today) != 1 {
+		t.Errorf("Summary.Today count = %d, want 1", len(summary.Today))
+	} else if summary.Today[0].ID != taskToday.ID {
+		t.Errorf("Summary.Today[0].ID = %d, want %d", summary.Today[0].ID, taskToday.ID)
+	}
+
+	if len(summary.Tomorrow) != 1 {
+		t.Errorf("Summary.Tomorrow count = %d, want 1", len(summary.Tomorrow))
+	} else if summary.Tomorrow[0].ID != taskTomorrow.ID {
+		t.Errorf("Summary.Tomorrow[0].ID = %d, want %d", summary.Tomorrow[0].ID, taskTomorrow.ID)
+	}
+
+	if len(summary.NoDate) != 1 {
+		t.Errorf("Summary.NoDate count = %d, want 1", len(summary.NoDate))
+	} else if summary.NoDate[0].ID != taskNoDate.ID {
+		t.Errorf("Summary.NoDate[0].ID = %d, want %d", summary.NoDate[0].ID, taskNoDate.ID)
+	}
+
+	// Verify column names are populated
+	if summary.Today[0].ColumnName == "" {
+		t.Error("Summary.Today[0].ColumnName should not be empty")
 	}
 }

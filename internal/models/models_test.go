@@ -253,3 +253,120 @@ func TestTimeEntry_IsRunning(t *testing.T) {
 		})
 	}
 }
+
+func TestTask_IsDueToday(t *testing.T) {
+	// Create dates in UTC (simulating how SQLite stores date-only values)
+	now := time.Now()
+	todayUTC := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	tomorrowUTC := todayUTC.AddDate(0, 0, 1)
+	yesterdayUTC := todayUTC.AddDate(0, 0, -1)
+
+	tests := []struct {
+		name     string
+		dueDate  sql.NullTime
+		expected bool
+	}{
+		{
+			name:     "no due date",
+			dueDate:  sql.NullTime{Valid: false},
+			expected: false,
+		},
+		{
+			name:     "due today (midnight UTC)",
+			dueDate:  sql.NullTime{Time: todayUTC, Valid: true},
+			expected: true,
+		},
+		{
+			name:     "due tomorrow",
+			dueDate:  sql.NullTime{Time: tomorrowUTC, Valid: true},
+			expected: false,
+		},
+		{
+			name:     "due yesterday",
+			dueDate:  sql.NullTime{Time: yesterdayUTC, Valid: true},
+			expected: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			task := &Task{DueDate: tt.dueDate}
+			if got := task.IsDueToday(); got != tt.expected {
+				t.Errorf("IsDueToday() = %v, expected %v", got, tt.expected)
+			}
+		})
+	}
+}
+
+func TestTask_IsDueTomorrow(t *testing.T) {
+	// Create dates in UTC (simulating how SQLite stores date-only values)
+	now := time.Now()
+	todayUTC := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	tomorrowUTC := todayUTC.AddDate(0, 0, 1)
+	dayAfterUTC := todayUTC.AddDate(0, 0, 2)
+	yesterdayUTC := todayUTC.AddDate(0, 0, -1)
+
+	tests := []struct {
+		name     string
+		dueDate  sql.NullTime
+		expected bool
+	}{
+		{
+			name:     "no due date",
+			dueDate:  sql.NullTime{Valid: false},
+			expected: false,
+		},
+		{
+			name:     "due today",
+			dueDate:  sql.NullTime{Time: todayUTC, Valid: true},
+			expected: false,
+		},
+		{
+			name:     "due tomorrow (midnight UTC)",
+			dueDate:  sql.NullTime{Time: tomorrowUTC, Valid: true},
+			expected: true,
+		},
+		{
+			name:     "due day after tomorrow",
+			dueDate:  sql.NullTime{Time: dayAfterUTC, Valid: true},
+			expected: false,
+		},
+		{
+			name:     "due yesterday",
+			dueDate:  sql.NullTime{Time: yesterdayUTC, Valid: true},
+			expected: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			task := &Task{DueDate: tt.dueDate}
+			if got := task.IsDueTomorrow(); got != tt.expected {
+				t.Errorf("IsDueTomorrow() = %v, expected %v", got, tt.expected)
+			}
+		})
+	}
+}
+
+func TestTaskSummary(t *testing.T) {
+	// Test that TaskSummary struct is properly initialized
+	summary := &TaskSummary{
+		Overdue:  []Task{},
+		Today:    []Task{},
+		Tomorrow: []Task{},
+		NoDate:   []Task{},
+	}
+
+	if summary.Overdue == nil {
+		t.Error("TaskSummary.Overdue should not be nil")
+	}
+	if summary.Today == nil {
+		t.Error("TaskSummary.Today should not be nil")
+	}
+	if summary.Tomorrow == nil {
+		t.Error("TaskSummary.Tomorrow should not be nil")
+	}
+	if summary.NoDate == nil {
+		t.Error("TaskSummary.NoDate should not be nil")
+	}
+}

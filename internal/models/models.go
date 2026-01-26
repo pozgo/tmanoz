@@ -21,6 +21,7 @@ type Task struct {
 	CreatedAt      time.Time    `db:"created_at" json:"created_at"`
 	UpdatedAt      time.Time    `db:"updated_at" json:"updated_at"`
 	ResolvedLabels []Label      `db:"-" json:"resolved_labels,omitempty"` // Populated at runtime
+	ColumnName     string       `db:"-" json:"column_name,omitempty"`     // Populated at runtime for summary view
 }
 
 // GetLabels returns the labels as a string slice
@@ -49,12 +50,36 @@ func (t *Task) SetLabels(labels []string) {
 	t.Labels = string(data)
 }
 
-// IsOverdue checks if the task is past its due date
+// IsOverdue checks if the task is past its due date (before today in local timezone)
 func (t *Task) IsOverdue() bool {
 	if !t.DueDate.Valid {
 		return false
 	}
-	return time.Now().After(t.DueDate.Time)
+	// Get today's date in local timezone (year, month, day only)
+	now := time.Now()
+	todayYear, todayMonth, todayDay := now.Year(), now.Month(), now.Day()
+
+	// SQLite stores dates as "YYYY-MM-DD" which Go parses as UTC midnight
+	// Extract just the date components from the due date
+	dueDate := t.DueDate.Time.UTC()
+	dueYear, dueMonth, dueDay := dueDate.Year(), dueDate.Month(), dueDate.Day()
+
+	// Compare dates: overdue if due date is before today
+	if dueYear < todayYear {
+		return true
+	}
+	if dueYear > todayYear {
+		return false
+	}
+	// Same year
+	if dueMonth < todayMonth {
+		return true
+	}
+	if dueMonth > todayMonth {
+		return false
+	}
+	// Same year and month
+	return dueDay < todayDay
 }
 
 // IsDueSoon checks if the task is due within the next 24 hours
@@ -195,4 +220,48 @@ type TaskMove struct {
 	TaskID   int64 `json:"task_id"`
 	ColumnID int64 `json:"column_id"`
 	Position int   `json:"position"`
+}
+
+// TaskSummary holds tasks grouped by due date category for the sidebar
+type TaskSummary struct {
+	Overdue  []Task `json:"overdue"`
+	Today    []Task `json:"today"`
+	Tomorrow []Task `json:"tomorrow"`
+	NoDate   []Task `json:"no_date"`
+}
+
+// IsDueToday checks if the task is due today (in local timezone)
+func (t *Task) IsDueToday() bool {
+	if !t.DueDate.Valid {
+		return false
+	}
+	// Get today's date in local timezone (year, month, day only)
+	now := time.Now()
+	todayYear, todayMonth, todayDay := now.Year(), now.Month(), now.Day()
+
+	// SQLite stores dates as "YYYY-MM-DD" which Go parses as UTC midnight
+	// Extract just the date components from the due date
+	dueDate := t.DueDate.Time.UTC()
+	dueYear, dueMonth, dueDay := dueDate.Year(), dueDate.Month(), dueDate.Day()
+
+	// Compare dates: due today if same date
+	return dueYear == todayYear && dueMonth == todayMonth && dueDay == todayDay
+}
+
+// IsDueTomorrow checks if the task is due tomorrow (in local timezone)
+func (t *Task) IsDueTomorrow() bool {
+	if !t.DueDate.Valid {
+		return false
+	}
+	// Get tomorrow's date in local timezone
+	tomorrow := time.Now().AddDate(0, 0, 1)
+	tomorrowYear, tomorrowMonth, tomorrowDay := tomorrow.Year(), tomorrow.Month(), tomorrow.Day()
+
+	// SQLite stores dates as "YYYY-MM-DD" which Go parses as UTC midnight
+	// Extract just the date components from the due date
+	dueDate := t.DueDate.Time.UTC()
+	dueYear, dueMonth, dueDay := dueDate.Year(), dueDate.Month(), dueDate.Day()
+
+	// Compare dates: due tomorrow if same date
+	return dueYear == tomorrowYear && dueMonth == tomorrowMonth && dueDay == tomorrowDay
 }

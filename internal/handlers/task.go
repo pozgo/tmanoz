@@ -257,7 +257,8 @@ func (h *Handler) MoveTask(w http.ResponseWriter, r *http.Request) {
 	}
 
 	slog.Info("task moved", "taskID", move.TaskID, "columnID", move.ColumnID, "position", move.Position)
-	// Return success
+	// Return success and trigger summary refresh
+	w.Header().Set("HX-Trigger", "taskChanged")
 	w.WriteHeader(http.StatusOK)
 }
 

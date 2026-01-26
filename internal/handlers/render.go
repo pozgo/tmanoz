@@ -117,15 +117,38 @@ func renderDashboard(w http.ResponseWriter, r *http.Request, board *models.Board
         </div>
     </div>
 
-    <!-- Board -->
-    <div class="container mx-auto px-4 py-6">
-        <div class="mb-6">
-            <h1 class="text-3xl font-bold">%s</h1>
-            <p class="text-base-content/60">%s</p>
+    <!-- Main Content Area -->
+    <div class="flex h-[calc(100vh-64px)]">
+        <!-- Board Section -->
+        <div class="flex-1 overflow-hidden">
+            <div class="h-full px-4 py-6 overflow-y-auto">
+                <div class="mb-6">
+                    <h1 class="text-3xl font-bold">%s</h1>
+                    <p class="text-base-content/60">%s</p>
+                </div>
+
+                <div id="board" class="flex gap-4 overflow-x-auto pb-4">
+                    %s
+                </div>
+            </div>
         </div>
 
-        <div id="board" class="flex gap-4 overflow-x-auto pb-4">
-            %s
+        <!-- Summary Sidebar (hidden on mobile) -->
+        <div class="hidden lg:block w-80 bg-base-100 border-l border-base-300 overflow-y-auto">
+            <div class="p-4">
+                <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                    Upcoming Tasks
+                </h2>
+                <div id="summary-panel" hx-get="/api/summary" hx-trigger="load, taskChanged from:body" hx-swap="innerHTML">
+                    <!-- Summary content loaded via HTMX -->
+                    <div class="flex justify-center py-4">
+                        <span class="loading loading-spinner loading-md"></span>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -504,6 +527,8 @@ func renderSettings(w http.ResponseWriter, theme string) {
 // renderBoardPartial renders just the board columns
 func renderBoardPartial(w http.ResponseWriter, board *models.Board) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	// Trigger summary panel refresh
+	w.Header().Set("HX-Trigger", "taskChanged")
 	//nolint:errcheck // best effort write
 	w.Write([]byte(renderColumnsHTML(board.Columns)))
 }

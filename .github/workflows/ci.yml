@@ -13,11 +13,13 @@ on:
   push:
     branches:
       - main
+      - dev
       - develop
       - 'feature/**'
   pull_request:
     branches:
       - main
+      - dev
       - develop
 
 env:
@@ -44,6 +46,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc libsqlite3-dev
+
+      - name: Install templ
+        run: go install github.com/a-h/templ/cmd/templ@latest
+
+      - name: Generate templ files
+        run: templ generate
 
       - name: Check formatting
         run: |
@@ -86,6 +94,12 @@ jobs:
       - name: Download modules
         run: go mod download
 
+      - name: Install templ
+        run: go install github.com/a-h/templ/cmd/templ@latest
+
+      - name: Generate templ files
+        run: templ generate
+
       - name: Run tests
         run: go test -v -race -coverprofile=coverage.out -covermode=atomic ./...
 
@@ -119,6 +133,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc libsqlite3-dev
+
+      - name: Install templ
+        run: go install github.com/a-h/templ/cmd/templ@latest
+
+      - name: Generate templ files
+        run: templ generate
 
       - name: Build binary
         run: |

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 )
 
@@ -18,8 +19,8 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
 		theme = cookie.Value
 	}
 
-	// Render dashboard template
-	renderDashboard(w, r, board, theme)
+	// Render dashboard using Templ
+	renderDashboardTempl(w, r, board, theme)
 }
 
 // Settings renders the settings page
@@ -30,7 +31,8 @@ func (h *Handler) Settings(w http.ResponseWriter, r *http.Request) {
 		theme = cookie.Value
 	}
 
-	renderSettings(w, theme)
+	// Render settings using Templ
+	renderSettingsTempl(w, r, theme)
 }
 
 // GetBoard returns the board partial (for HTMX refresh)
@@ -41,7 +43,8 @@ func (h *Handler) GetBoard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	renderBoardPartial(w, board)
+	// Render board using Templ
+	renderBoardPartialTempl(w, r, board)
 }
 
 // GetColumns returns just the columns (for HTMX refresh)
@@ -52,7 +55,8 @@ func (h *Handler) GetColumns(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	renderColumnsPartial(w, columns)
+	// Render columns using Templ
+	renderColumnsPartialTempl(w, r, columns)
 }
 
 // ToggleTheme toggles between light and dark theme
@@ -79,6 +83,9 @@ func (h *Handler) ToggleTheme(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 	})
 
-	// Return theme toggle button partial with updated state
-	renderThemeToggle(w, newTheme)
+	// Send HX-Trigger header to update theme on client
+	w.Header().Set("HX-Trigger", fmt.Sprintf(`{"themeChanged": "%s"}`, newTheme))
+
+	// Return theme toggle button partial using Templ
+	renderThemeToggleTempl(w, r, newTheme)
 }

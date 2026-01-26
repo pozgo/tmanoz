@@ -1,0 +1,85 @@
+package components
+
+import (
+	"fmt"
+	"github.com/pozgo/tmanoz/internal/models"
+)
+
+// AddTaskModal renders the complete add task modal with backdrop
+templ AddTaskModal(columns []models.Column) {
+	<dialog id="addTaskModal" class="modal">
+		<div class="modal-box">
+			<h3 class="font-bold text-lg mb-4">Add New Task</h3>
+			@AddTaskForm(columns)
+		</div>
+		<form method="dialog" class="modal-backdrop">
+			<button>close</button>
+		</form>
+	</dialog>
+}
+
+// AddTaskForm renders the form for adding a new task
+templ AddTaskForm(columns []models.Column) {
+	<form hx-post="/api/tasks" hx-target="#board" hx-swap="innerHTML" class="space-y-4">
+		<div class="form-control">
+			<label class="label"><span class="label-text">Title</span></label>
+			<input
+				type="text"
+				name="title"
+				placeholder="Task title"
+				class="input input-bordered"
+				required
+			/>
+		</div>
+		<div class="form-control">
+			<label class="label"><span class="label-text">Description</span></label>
+			<textarea
+				name="description"
+				placeholder="Task description (supports Markdown)"
+				class="textarea textarea-bordered h-24"
+			></textarea>
+		</div>
+		<div class="grid grid-cols-2 gap-4">
+			<div class="form-control">
+				<label class="label"><span class="label-text">Column</span></label>
+				<select name="column_id" class="select select-bordered">
+					for _, col := range columns {
+						<option value={ fmt.Sprintf("%d", col.ID) }>{ col.Name }</option>
+					}
+				</select>
+			</div>
+			<div class="form-control">
+				<label class="label"><span class="label-text">Priority</span></label>
+				<select name="priority" class="select select-bordered">
+					<option value="low">Low</option>
+					<option value="medium" selected>Medium</option>
+					<option value="high">High</option>
+				</select>
+			</div>
+		</div>
+		<div class="form-control">
+			<label class="label"><span class="label-text">Due Date</span></label>
+			<input type="date" name="due_date" class="input input-bordered"/>
+		</div>
+		<div class="form-control">
+			<label class="label"><span class="label-text">Labels</span></label>
+			<input
+				type="text"
+				name="labels"
+				placeholder="bug, frontend, urgent (comma-separated)"
+				class="input input-bordered"
+			/>
+		</div>
+		<div class="modal-action">
+			<button type="button" class="btn" onclick="addTaskModal.close()">Cancel</button>
+			<button type="submit" class="btn btn-primary">Create Task</button>
+		</div>
+	</form>
+}
+
+// ColumnOptions renders option elements for column select
+templ ColumnOptions(columns []models.Column) {
+	for _, col := range columns {
+		<option value={ fmt.Sprintf("%d", col.ID) }>{ col.Name }</option>
+	}
+}

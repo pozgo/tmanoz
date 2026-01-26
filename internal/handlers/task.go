@@ -37,9 +37,9 @@ func (h *Handler) GetTask(w http.ResponseWriter, r *http.Request) {
 
 	// Check if we need the edit form or view
 	if r.URL.Query().Get("edit") == "true" {
-		renderTaskEditForm(w, task)
+		renderTaskEditFormTempl(w, r, task)
 	} else {
-		renderTaskModal(w, task, timerRunning)
+		renderTaskModalTempl(w, r, task, timerRunning)
 	}
 }
 
@@ -121,7 +121,7 @@ func (h *Handler) CreateTask(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to load board", http.StatusInternalServerError)
 		return
 	}
-	renderBoardPartial(w, board)
+	renderBoardPartialTempl(w, r, board)
 }
 
 // UpdateTask updates a task
@@ -211,7 +211,7 @@ func (h *Handler) UpdateTask(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to load board", http.StatusInternalServerError)
 		return
 	}
-	renderBoardPartial(w, board)
+	renderBoardPartialTempl(w, r, board)
 }
 
 // DeleteTask deletes a task
@@ -238,7 +238,7 @@ func (h *Handler) DeleteTask(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to load board", http.StatusInternalServerError)
 		return
 	}
-	renderBoardPartial(w, board)
+	renderBoardPartialTempl(w, r, board)
 }
 
 // MoveTask moves a task to a different column/position
@@ -287,7 +287,7 @@ func (h *Handler) StartTimer(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Task not found", http.StatusNotFound)
 		return
 	}
-	renderTaskModal(w, task, true)
+	renderTaskModalTempl(w, r, task, true)
 }
 
 // StopTimer stops a timer for a task
@@ -315,5 +315,5 @@ func (h *Handler) StopTimer(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Task not found", http.StatusNotFound)
 		return
 	}
-	renderTaskModal(w, task, false)
+	renderTaskModalTempl(w, r, task, false)
 }

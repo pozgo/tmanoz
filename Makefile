@@ -1,4 +1,4 @@
-.PHONY: help build run test test-coverage lint fmt vet clean dev install
+.PHONY: help templ build run test test-coverage lint fmt vet clean dev install
 
 .DEFAULT_GOAL := help
 
@@ -17,7 +17,16 @@ install: ## Install dependencies
 	go mod download
 	go mod tidy
 
-build: ## Build production binary
+templ: ## Generate Templ templates
+	@echo "Generating Templ templates..."
+	@if command -v templ > /dev/null; then \
+		templ generate; \
+	else \
+		echo "templ not installed. Install with: go install github.com/a-h/templ/cmd/templ@latest"; \
+		exit 1; \
+	fi
+
+build: templ ## Build production binary
 	@echo "Building $(BINARY_NAME)..."
 	CGO_ENABLED=1 go build $(LDFLAGS) -o bin/$(BINARY_NAME) ./cmd/tmanoz
 

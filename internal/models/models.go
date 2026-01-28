@@ -20,6 +20,7 @@ type Task struct {
 	Labels         string       `db:"labels" json:"labels"`               // JSON array of label IDs
 	CreatedAt      time.Time    `db:"created_at" json:"created_at"`
 	UpdatedAt      time.Time    `db:"updated_at" json:"updated_at"`
+	DoneAt         sql.NullTime `db:"done_at" json:"done_at,omitempty"`   // When task was moved to Done column
 	ResolvedLabels []Label      `db:"-" json:"resolved_labels,omitempty"` // Populated at runtime
 	ColumnName     string       `db:"-" json:"column_name,omitempty"`     // Populated at runtime for summary view
 }

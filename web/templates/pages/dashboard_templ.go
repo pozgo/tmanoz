@@ -56,33 +56,15 @@ func Dashboard(board *models.Board, theme string, csrfToken string) templ.Compon
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, " <!-- Main Content Area --> <div class=\"flex h-[calc(100vh-64px)]\"><!-- Board Section --><div class=\"flex-1 overflow-hidden\"><div class=\"h-full px-4 py-6 overflow-y-auto\"><div class=\"mb-6\"><h1 class=\"text-3xl font-bold\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, " <!-- Main Content Area --> <div class=\"flex h-[calc(100vh-64px)]\"><!-- Board Section --><div class=\"flex-1 overflow-hidden\"><div class=\"h-full px-4 py-6 overflow-y-auto\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var3 string
-			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(board.Name)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/pages/dashboard.templ`, Line: 20, Col: 49}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
+			templ_7745c5c3_Err = components.BoardHeader(board.Name, board.Description).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</h1><p class=\"text-base-content/60\">")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var4 string
-			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(board.Description)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/pages/dashboard.templ`, Line: 21, Col: 57}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</p></div><div id=\"board\" class=\"flex gap-4 overflow-x-auto pb-4\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div id=\"board\" class=\"flex gap-4 overflow-x-auto pb-4\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -90,7 +72,7 @@ func Dashboard(board *models.Board, theme string, csrfToken string) templ.Compon
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div></div></div><!-- Summary Sidebar -->")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div></div></div><!-- Summary Sidebar -->")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -98,7 +80,7 @@ func Dashboard(board *models.Board, theme string, csrfToken string) templ.Compon
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div><!-- Modals --> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div><!-- Modals --> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -106,7 +88,7 @@ func Dashboard(board *models.Board, theme string, csrfToken string) templ.Compon
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, " ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, " ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -114,7 +96,7 @@ func Dashboard(board *models.Board, theme string, csrfToken string) templ.Compon
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, " ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, " ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -122,7 +104,7 @@ func Dashboard(board *models.Board, theme string, csrfToken string) templ.Compon
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, " <!-- Scripts --> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, " <!-- Scripts --> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -157,12 +139,12 @@ func TaskDetailModal() templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var5 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var5 == nil {
-			templ_7745c5c3_Var5 = templ.NopComponent
+		templ_7745c5c3_Var3 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var3 == nil {
+			templ_7745c5c3_Var3 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<dialog id=\"taskModal\" class=\"modal\"><div class=\"modal-box max-w-2xl\" id=\"taskModalContent\"><!-- Content loaded via HTMX --></div><form method=\"dialog\" class=\"modal-backdrop\"><button>close</button></form></dialog>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<dialog id=\"taskModal\" class=\"modal\"><div class=\"modal-box max-w-2xl\" id=\"taskModalContent\"><!-- Content loaded via HTMX --></div><form method=\"dialog\" class=\"modal-backdrop\"><button>close</button></form></dialog>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -187,9 +169,9 @@ func BoardPartial(columns []models.Column) templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var6 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var6 == nil {
-			templ_7745c5c3_Var6 = templ.NopComponent
+		templ_7745c5c3_Var4 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var4 == nil {
+			templ_7745c5c3_Var4 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
 		templ_7745c5c3_Err = components.Columns(columns).Render(ctx, templ_7745c5c3_Buffer)
@@ -217,12 +199,12 @@ func DashboardScripts() templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var7 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var7 == nil {
-			templ_7745c5c3_Var7 = templ.NopComponent
+		templ_7745c5c3_Var5 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var5 == nil {
+			templ_7745c5c3_Var5 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<script>\n\t\t// Close modal after successful task creation\n\t\tdocument.body.addEventListener('htmx:afterRequest', function(evt) {\n\t\t\tif (evt.detail.pathInfo.requestPath === '/api/tasks' && evt.detail.successful) {\n\t\t\t\taddTaskModal.close();\n\t\t\t\t// Reset the form\n\t\t\t\tevt.detail.elt.reset();\n\t\t\t}\n\t\t});\n\n\t\t// Initialize Sortable for each column\n\t\tfunction initSortable() {\n\t\t\tdocument.querySelectorAll('.task-list').forEach(el => {\n\t\t\t\tnew Sortable(el, {\n\t\t\t\t\tgroup: 'tasks',\n\t\t\t\t\tanimation: 150,\n\t\t\t\t\tghostClass: 'sortable-ghost',\n\t\t\t\t\tchosenClass: 'sortable-chosen',\n\t\t\t\t\tonEnd: function(evt) {\n\t\t\t\t\t\tconst taskId = evt.item.dataset.taskId;\n\t\t\t\t\t\tconst newColumnId = evt.to.dataset.columnId;\n\t\t\t\t\t\tconst newPosition = evt.newIndex;\n\t\t\t\t\t\t\n\t\t\t\t\t\tfetchWithCSRF('/api/tasks/move', {\n\t\t\t\t\t\t\tmethod: 'POST',\n\t\t\t\t\t\t\theaders: { 'Content-Type': 'application/json' },\n\t\t\t\t\t\t\tbody: JSON.stringify({\n\t\t\t\t\t\t\t\ttask_id: parseInt(taskId),\n\t\t\t\t\t\t\t\tcolumn_id: parseInt(newColumnId),\n\t\t\t\t\t\t\t\tposition: newPosition\n\t\t\t\t\t\t\t})\n\t\t\t\t\t\t});\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t});\n\t\t}\n\n\t\t// Initialize on load\n\t\tdocument.addEventListener('DOMContentLoaded', initSortable);\n\n\t\t// Open task detail modal\n\t\tfunction openTaskModal(taskId) {\n\t\t\thtmx.ajax('GET', '/api/tasks/' + taskId, {\n\t\t\t\ttarget: '#taskModalContent',\n\t\t\t\tswap: 'innerHTML'\n\t\t\t}).then(() => {\n\t\t\t\tdocument.getElementById('taskModal').showModal();\n\t\t\t});\n\t\t}\n\n\t\t// Open labels management modal\n\t\tfunction openLabelsModal() {\n\t\t\thtmx.ajax('GET', '/api/labels/modal', {\n\t\t\t\ttarget: '#labelsModalContent',\n\t\t\t\tswap: 'innerHTML'\n\t\t\t}).then(() => {\n\t\t\t\tdocument.getElementById('labelsModal').showModal();\n\t\t\t});\n\t\t}\n\n\t\t// Open add task modal with column pre-selected\n\t\tfunction openAddTaskModal(columnId) {\n\t\t\t// Reset the form first\n\t\t\tdocument.querySelector('#addTaskModal form').reset();\n\t\t\t// Pre-select the column\n\t\t\tif (columnId) {\n\t\t\t\tdocument.querySelector('#addTaskModal select[name=\"column_id\"]').value = columnId;\n\t\t\t}\n\t\t\taddTaskModal.showModal();\n\t\t}\n\n\t\t// Re-initialize sortable after HTMX swap\n\t\tdocument.body.addEventListener('htmx:afterSwap', function(evt) {\n\t\t\tif (evt.detail.target.id === 'board') {\n\t\t\t\tinitSortable();\n\t\t\t}\n\t\t});\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<script>\n\t\t// Close modal after successful task creation\n\t\tdocument.body.addEventListener('htmx:afterRequest', function(evt) {\n\t\t\tif (evt.detail.pathInfo.requestPath === '/api/tasks' && evt.detail.successful) {\n\t\t\t\taddTaskModal.close();\n\t\t\t\t// Reset the form\n\t\t\t\tevt.detail.elt.reset();\n\t\t\t}\n\t\t});\n\n\t\t// Initialize Sortable for each column\n\t\tfunction initSortable() {\n\t\t\tdocument.querySelectorAll('.task-list').forEach(el => {\n\t\t\t\tnew Sortable(el, {\n\t\t\t\t\tgroup: 'tasks',\n\t\t\t\t\tanimation: 150,\n\t\t\t\t\tghostClass: 'sortable-ghost',\n\t\t\t\t\tchosenClass: 'sortable-chosen',\n\t\t\t\t\tonEnd: function(evt) {\n\t\t\t\t\t\tconst taskId = evt.item.dataset.taskId;\n\t\t\t\t\t\tconst newColumnId = evt.to.dataset.columnId;\n\t\t\t\t\t\tconst newPosition = evt.newIndex;\n\t\t\t\t\t\t\n\t\t\t\t\t\tfetchWithCSRF('/api/tasks/move', {\n\t\t\t\t\t\t\tmethod: 'POST',\n\t\t\t\t\t\t\theaders: { 'Content-Type': 'application/json' },\n\t\t\t\t\t\t\tbody: JSON.stringify({\n\t\t\t\t\t\t\t\ttask_id: parseInt(taskId),\n\t\t\t\t\t\t\t\tcolumn_id: parseInt(newColumnId),\n\t\t\t\t\t\t\t\tposition: newPosition\n\t\t\t\t\t\t\t})\n\t\t\t\t\t\t}).then(response => {\n\t\t\t\t\t\t\tif (response.ok) {\n\t\t\t\t\t\t\t\t// Trigger taskChanged event for HTMX listeners (summary sidebar)\n\t\t\t\t\t\t\t\tdocument.body.dispatchEvent(new CustomEvent('taskChanged'));\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t});\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t});\n\t\t}\n\n\t\t// Initialize on load\n\t\tdocument.addEventListener('DOMContentLoaded', initSortable);\n\n\t\t// Open task detail modal\n\t\tfunction openTaskModal(taskId) {\n\t\t\thtmx.ajax('GET', '/api/tasks/' + taskId, {\n\t\t\t\ttarget: '#taskModalContent',\n\t\t\t\tswap: 'innerHTML'\n\t\t\t}).then(() => {\n\t\t\t\tdocument.getElementById('taskModal').showModal();\n\t\t\t});\n\t\t}\n\n\t\t// Open labels management modal\n\t\tfunction openLabelsModal() {\n\t\t\thtmx.ajax('GET', '/api/labels/modal', {\n\t\t\t\ttarget: '#labelsModalContent',\n\t\t\t\tswap: 'innerHTML'\n\t\t\t}).then(() => {\n\t\t\t\tdocument.getElementById('labelsModal').showModal();\n\t\t\t});\n\t\t}\n\n\t\t// Open add task modal with column pre-selected\n\t\tfunction openAddTaskModal(columnId) {\n\t\t\t// Reset the form first\n\t\t\tdocument.querySelector('#addTaskModal form').reset();\n\t\t\t// Pre-select the column\n\t\t\tif (columnId) {\n\t\t\t\tdocument.querySelector('#addTaskModal select[name=\"column_id\"]').value = columnId;\n\t\t\t}\n\t\t\taddTaskModal.showModal();\n\t\t}\n\n\t\t// Re-initialize sortable after HTMX swap\n\t\tdocument.body.addEventListener('htmx:afterSwap', function(evt) {\n\t\t\tif (evt.detail.target.id === 'board') {\n\t\t\t\tinitSortable();\n\t\t\t}\n\t\t});\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

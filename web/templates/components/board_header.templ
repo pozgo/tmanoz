@@ -1,0 +1,75 @@
+package components
+
+// BoardHeader renders the editable board header
+templ BoardHeader(name, description string) {
+	<div id="board-header" class="mb-6">
+		<!-- Board Name - Click to edit -->
+		<div id="board-name-display" class="cursor-pointer group" onclick="toggleBoardEdit('name')">
+			<h1 class="text-3xl font-bold inline-flex items-center gap-2">
+				{ name }
+				<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 opacity-0 group-hover:opacity-50 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+				</svg>
+			</h1>
+		</div>
+		<div id="board-name-edit" class="hidden">
+			<form hx-post="/api/board/update" hx-target="#board-header" hx-swap="outerHTML" class="flex items-center gap-2">
+				<input
+					type="text"
+					id="board-name-input"
+					name="name"
+					value={ name }
+					class="input input-bordered input-lg text-3xl font-bold w-full max-w-md"
+					required
+				/>
+				<input type="hidden" name="description" value={ description }/>
+				<button type="submit" class="btn btn-primary btn-sm">Save</button>
+				<button type="button" class="btn btn-ghost btn-sm" onclick="cancelBoardEdit('name')">Cancel</button>
+			</form>
+		</div>
+		<!-- Board Description - Click to edit -->
+		<div id="board-desc-display" class="cursor-pointer group mt-1" onclick="toggleBoardEdit('desc')">
+			<p class="text-base-content/60 inline-flex items-center gap-2">
+				if description != "" {
+					{ description }
+				} else {
+					<span class="italic">Click to add description...</span>
+				}
+				<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 opacity-0 group-hover:opacity-50 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+				</svg>
+			</p>
+		</div>
+		<div id="board-desc-edit" class="hidden mt-1">
+			<form hx-post="/api/board/update" hx-target="#board-header" hx-swap="outerHTML" class="flex items-center gap-2">
+				<input type="hidden" name="name" value={ name }/>
+				<input
+					type="text"
+					id="board-desc-input"
+					name="description"
+					value={ description }
+					placeholder="Board description"
+					class="input input-bordered input-sm w-full max-w-md"
+				/>
+				<button type="submit" class="btn btn-primary btn-sm">Save</button>
+				<button type="button" class="btn btn-ghost btn-sm" onclick="cancelBoardEdit('desc')">Cancel</button>
+			</form>
+		</div>
+	</div>
+	<script>
+		function toggleBoardEdit(field) {
+			document.getElementById('board-' + field + '-display').classList.add('hidden');
+			document.getElementById('board-' + field + '-edit').classList.remove('hidden');
+			const input = document.getElementById('board-' + field + '-input');
+			if (input) {
+				input.focus();
+				input.select();
+			}
+		}
+		
+		function cancelBoardEdit(field) {
+			document.getElementById('board-' + field + '-display').classList.remove('hidden');
+			document.getElementById('board-' + field + '-edit').classList.add('hidden');
+		}
+	</script>
+}

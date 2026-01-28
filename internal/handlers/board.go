@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
 )
 
@@ -88,4 +89,32 @@ func (h *Handler) ToggleTheme(w http.ResponseWriter, r *http.Request) {
 
 	// Return theme toggle button partial using Templ
 	renderThemeToggleTempl(w, r, newTheme)
+}
+
+// UpdateBoard updates the board name and/or description
+func (h *Handler) UpdateBoard(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		slog.Warn("invalid form data", "error", err)
+		http.Error(w, "Invalid form data", http.StatusBadRequest)
+		return
+	}
+
+	name := r.FormValue("name")
+	description := r.FormValue("description")
+
+	if name == "" {
+		http.Error(w, "Board name is required", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.db.UpdateBoard(1, name, description); err != nil {
+		slog.Error("failed to update board", "error", err)
+		http.Error(w, "Failed to update board", http.StatusInternalServerError)
+		return
+	}
+
+	slog.Info("board updated", "name", name, "description", description)
+
+	// Return the updated board header partial
+	renderBoardHeaderTempl(w, r, name, description)
 }

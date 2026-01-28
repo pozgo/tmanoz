@@ -99,3 +99,19 @@ func renderSummaryContentTempl(w http.ResponseWriter, r *http.Request, summary *
 		http.Error(w, "Failed to render summary", http.StatusInternalServerError)
 	}
 }
+
+// renderAutoCleanSettingsTempl renders the auto-clean settings partial using Templ
+func renderAutoCleanSettingsTempl(w http.ResponseWriter, r *http.Request, hours int) {
+	component := components.AutoCleanSettings(hours)
+	if err := renderTempl(w, r, component); err != nil {
+		http.Error(w, "Failed to render settings", http.StatusInternalServerError)
+	}
+}
+
+// renderBoardHeaderTempl renders the board header partial using Templ
+func renderBoardHeaderTempl(w http.ResponseWriter, r *http.Request, name, description string) {
+	component := components.BoardHeader(name, description)
+	if err := renderTempl(w, r, component); err != nil {
+		http.Error(w, "Failed to render board header", http.StatusInternalServerError)
+	}
+}

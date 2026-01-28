@@ -79,6 +79,7 @@ func (h *Handler) Router() http.Handler {
 		// Board
 		r.Get("/board", h.GetBoard)
 		r.Get("/board/columns", h.GetColumns)
+		r.Post("/board/update", h.UpdateBoard)
 
 		// Columns
 		r.Post("/columns", h.CreateColumn)
@@ -109,6 +110,10 @@ func (h *Handler) Router() http.Handler {
 
 		// Summary sidebar
 		r.Get("/summary", h.GetSummary)
+
+		// Settings
+		r.Get("/settings/auto-clean", h.GetAutoCleanSettings)
+		r.Post("/settings/auto-clean", h.SetAutoCleanSettings)
 	})
 
 	return h.csrfHandler

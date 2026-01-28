@@ -762,3 +762,230 @@ func TestGetTaskSummary(t *testing.T) {
 		t.Error("Summary.Today[0].ColumnName should not be empty")
 	}
 }
+
+func TestSettingsOperations(t *testing.T) {
+	db := setupTestDB(t)
+
+	// Test GetSetting for non-existent key
+	_, err := db.GetSetting("non_existent")
+	if err == nil {
+		t.Error("GetSetting() should return error for non-existent key")
+	}
+
+	// Test SetSetting
+	err = db.SetSetting("test_key", "test_value")
+	if err != nil {
+		t.Fatalf("SetSetting() error = %v", err)
+	}
+
+	// Test GetSetting for existing key
+	value, err := db.GetSetting("test_key")
+	if err != nil {
+		t.Fatalf("GetSetting() error = %v", err)
+	}
+	if value != "test_value" {
+		t.Errorf("GetSetting() = %v, want %v", value, "test_value")
+	}
+
+	// Test SetSetting update (upsert)
+	err = db.SetSetting("test_key", "updated_value")
+	if err != nil {
+		t.Fatalf("SetSetting() update error = %v", err)
+	}
+
+	value, err = db.GetSetting("test_key")
+	if err != nil {
+		t.Fatalf("GetSetting() after update error = %v", err)
+	}
+	if value != "updated_value" {
+		t.Errorf("GetSetting() = %v, want %v", value, "updated_value")
+	}
+}
+
+func TestAutoCleanHoursSettings(t *testing.T) {
+	db := setupTestDB(t)
+
+	// Test default value (should be 0 from migration)
+	hours, err := db.GetAutoCleanHours()
+	if err != nil {
+		t.Fatalf("GetAutoCleanHours() error = %v", err)
+	}
+	if hours != 0 {
+		t.Errorf("GetAutoCleanHours() = %v, want 0 (default)", hours)
+	}
+
+	// Test setting auto-clean hours
+	err = db.SetAutoCleanHours(24)
+	if err != nil {
+		t.Fatalf("SetAutoCleanHours() error = %v", err)
+	}
+
+	hours, err = db.GetAutoCleanHours()
+	if err != nil {
+		t.Fatalf("GetAutoCleanHours() error = %v", err)
+	}
+	if hours != 24 {
+		t.Errorf("GetAutoCleanHours() = %v, want 24", hours)
+	}
+
+	// Test disabling auto-clean
+	err = db.SetAutoCleanHours(0)
+	if err != nil {
+		t.Fatalf("SetAutoCleanHours(0) error = %v", err)
+	}
+
+	hours, err = db.GetAutoCleanHours()
+	if err != nil {
+		t.Fatalf("GetAutoCleanHours() error = %v", err)
+	}
+	if hours != 0 {
+		t.Errorf("GetAutoCleanHours() = %v, want 0", hours)
+	}
+}
+
+func TestMoveTaskSetsDoneAt(t *testing.T) {
+	db := setupTestDB(t)
+
+	// Create a task in To Do column (column ID 1)
+	task, err := db.CreateTask(&models.TaskCreate{
+		Title:    "Test Task",
+		ColumnID: 1, // To Do
+	})
+	if err != nil {
+		t.Fatalf("CreateTask() error = %v", err)
+	}
+
+	// Verify done_at is NULL initially
+	retrievedTask, err := db.GetTask(task.ID)
+	if err != nil {
+		t.Fatalf("GetTask() error = %v", err)
+	}
+	if retrievedTask.DoneAt.Valid {
+		t.Error("DoneAt should be NULL for new task")
+	}
+
+	// Move task to Done column (column ID 3)
+	err = db.MoveTask(&models.TaskMove{
+		TaskID:   task.ID,
+		ColumnID: 3, // Done
+		Position: 0,
+	})
+	if err != nil {
+		t.Fatalf("MoveTask() to Done error = %v", err)
+	}
+
+	// Verify done_at is set
+	retrievedTask, err = db.GetTask(task.ID)
+	if err != nil {
+		t.Fatalf("GetTask() after move to Done error = %v", err)
+	}
+	if !retrievedTask.DoneAt.Valid {
+		t.Error("DoneAt should be set after moving to Done column")
+	}
+
+	// Move task back to In Progress (column ID 2)
+	err = db.MoveTask(&models.TaskMove{
+		TaskID:   task.ID,
+		ColumnID: 2, // In Progress
+		Position: 0,
+	})
+	if err != nil {
+		t.Fatalf("MoveTask() to In Progress error = %v", err)
+	}
+
+	// Verify done_at is cleared
+	retrievedTask, err = db.GetTask(task.ID)
+	if err != nil {
+		t.Fatalf("GetTask() after move to In Progress error = %v", err)
+	}
+	if retrievedTask.DoneAt.Valid {
+		t.Error("DoneAt should be cleared after moving out of Done column")
+	}
+}
+
+func TestCleanupOldDoneTasks(t *testing.T) {
+	db := setupTestDB(t)
+
+	// Test cleanup with 0 hours (disabled)
+	deleted, err := db.CleanupOldDoneTasks(0)
+	if err != nil {
+		t.Fatalf("CleanupOldDoneTasks(0) error = %v", err)
+	}
+	if deleted != 0 {
+		t.Errorf("CleanupOldDoneTasks(0) deleted = %d, want 0", deleted)
+	}
+
+	// Create a task and move it to Done
+	task, err := db.CreateTask(&models.TaskCreate{
+		Title:    "Old Done Task",
+		ColumnID: 1,
+	})
+	if err != nil {
+		t.Fatalf("CreateTask() error = %v", err)
+	}
+
+	// Move to Done
+	err = db.MoveTask(&models.TaskMove{
+		TaskID:   task.ID,
+		ColumnID: 3, // Done
+		Position: 0,
+	})
+	if err != nil {
+		t.Fatalf("MoveTask() error = %v", err)
+	}
+
+	// Manually set done_at to 2 hours ago for testing
+	twoHoursAgo := time.Now().Add(-2 * time.Hour)
+	_, err = db.Exec("UPDATE tasks SET done_at = ? WHERE id = ?", twoHoursAgo, task.ID)
+	if err != nil {
+		t.Fatalf("Failed to set done_at: %v", err)
+	}
+
+	// Cleanup with 1 hour threshold should delete the task
+	deleted, err = db.CleanupOldDoneTasks(1)
+	if err != nil {
+		t.Fatalf("CleanupOldDoneTasks(1) error = %v", err)
+	}
+	if deleted != 1 {
+		t.Errorf("CleanupOldDoneTasks(1) deleted = %d, want 1", deleted)
+	}
+
+	// Verify task is deleted
+	_, err = db.GetTask(task.ID)
+	if err == nil {
+		t.Error("Task should be deleted after cleanup")
+	}
+
+	// Create another task and move to Done
+	task2, err := db.CreateTask(&models.TaskCreate{
+		Title:    "Recent Done Task",
+		ColumnID: 1,
+	})
+	if err != nil {
+		t.Fatalf("CreateTask() error = %v", err)
+	}
+
+	err = db.MoveTask(&models.TaskMove{
+		TaskID:   task2.ID,
+		ColumnID: 3,
+		Position: 0,
+	})
+	if err != nil {
+		t.Fatalf("MoveTask() error = %v", err)
+	}
+
+	// Cleanup with 24 hour threshold should NOT delete the task (just moved)
+	deleted, err = db.CleanupOldDoneTasks(24)
+	if err != nil {
+		t.Fatalf("CleanupOldDoneTasks(24) error = %v", err)
+	}
+	if deleted != 0 {
+		t.Errorf("CleanupOldDoneTasks(24) deleted = %d, want 0", deleted)
+	}
+
+	// Verify task still exists
+	_, err = db.GetTask(task2.ID)
+	if err != nil {
+		t.Error("Task should NOT be deleted (still within threshold)")
+	}
+}

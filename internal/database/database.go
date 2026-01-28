@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -125,11 +126,37 @@ func (db *DB) Migrate() error {
 		`INSERT INTO columns (board_id, name, position, color)
 		 SELECT 1, 'Done', 2, 'success'
 		 WHERE NOT EXISTS (SELECT 1 FROM columns WHERE board_id = 1 AND name = 'Done')`,
+
+		// Add done_at column to tasks table (for auto-clean feature)
+		// SQLite doesn't support IF NOT EXISTS for ALTER TABLE, so we use a different approach
+		// The column may already exist from previous runs
+
+		// Settings table for app configuration
+		`CREATE TABLE IF NOT EXISTS settings (
+			key TEXT PRIMARY KEY,
+			value TEXT NOT NULL
+		)`,
+
+		// Default auto-clean setting (0 = disabled)
+		`INSERT OR IGNORE INTO settings (key, value) VALUES ('auto_clean_hours', '0')`,
 	}
 
 	for _, m := range migrations {
 		if _, err := db.Exec(m); err != nil {
 			return fmt.Errorf("migration failed: %w", err)
+		}
+	}
+
+	// Add done_at column if it doesn't exist (SQLite doesn't support IF NOT EXISTS for ALTER TABLE)
+	// Check if column exists first
+	var count int
+	err := db.QueryRow("SELECT COUNT(*) FROM pragma_table_info('tasks') WHERE name='done_at'").Scan(&count)
+	if err != nil {
+		return fmt.Errorf("failed to check for done_at column: %w", err)
+	}
+	if count == 0 {
+		if _, err := db.Exec("ALTER TABLE tasks ADD COLUMN done_at DATETIME"); err != nil {
+			return fmt.Errorf("failed to add done_at column: %w", err)
 		}
 	}
 
@@ -155,6 +182,15 @@ func (db *DB) GetBoard(boardID int64) (*models.Board, error) {
 	board.Columns = columns
 
 	return board, nil
+}
+
+// UpdateBoard updates a board's name and/or description
+func (db *DB) UpdateBoard(boardID int64, name, description string) error {
+	_, err := db.Exec(`
+		UPDATE boards SET name = ?, description = ?, updated_at = CURRENT_TIMESTAMP
+		WHERE id = ?
+	`, name, description, boardID)
+	return err
 }
 
 // GetColumns retrieves all columns for a board with their tasks
@@ -225,12 +261,12 @@ func (db *DB) GetTask(taskID int64) (*models.Task, error) {
 	task := &models.Task{}
 	err := db.QueryRow(`
 		SELECT id, title, description, column_id, position, priority,
-			   due_date, time_spent, time_estimate, labels, created_at, updated_at
+			   due_date, time_spent, time_estimate, labels, created_at, updated_at, done_at
 		FROM tasks WHERE id = ?
 	`, taskID).Scan(
 		&task.ID, &task.Title, &task.Description, &task.ColumnID,
 		&task.Position, &task.Priority, &task.DueDate, &task.TimeSpent,
-		&task.TimeEstimate, &task.Labels, &task.CreatedAt, &task.UpdatedAt,
+		&task.TimeEstimate, &task.Labels, &task.CreatedAt, &task.UpdatedAt, &task.DoneAt,
 	)
 	if err != nil {
 		return nil, err
@@ -370,11 +406,26 @@ func (db *DB) MoveTask(move *models.TaskMove) error {
 		return err
 	}
 
-	// Move the task
-	_, err = tx.Exec(`
-		UPDATE tasks SET column_id = ?, position = ?, updated_at = CURRENT_TIMESTAMP
-		WHERE id = ?
-	`, move.ColumnID, move.Position, move.TaskID)
+	// Check if the target column is "Done" to set done_at timestamp
+	var targetColumnName string
+	err = tx.QueryRow("SELECT name FROM columns WHERE id = ?", move.ColumnID).Scan(&targetColumnName)
+	if err != nil {
+		return err
+	}
+
+	// Move the task and set done_at if moving to Done column
+	if targetColumnName == "Done" {
+		_, err = tx.Exec(`
+			UPDATE tasks SET column_id = ?, position = ?, updated_at = CURRENT_TIMESTAMP, done_at = CURRENT_TIMESTAMP
+			WHERE id = ?
+		`, move.ColumnID, move.Position, move.TaskID)
+	} else {
+		// Clear done_at if moving out of Done column
+		_, err = tx.Exec(`
+			UPDATE tasks SET column_id = ?, position = ?, updated_at = CURRENT_TIMESTAMP, done_at = NULL
+			WHERE id = ?
+		`, move.ColumnID, move.Position, move.TaskID)
+	}
 	if err != nil {
 		return err
 	}
@@ -742,4 +793,62 @@ func (db *DB) GetTaskSummary(boardID int64) (*models.TaskSummary, error) {
 	}
 
 	return summary, rows.Err()
+}
+
+// GetSetting retrieves a setting value by key
+func (db *DB) GetSetting(key string) (string, error) {
+	var value string
+	err := db.QueryRow("SELECT value FROM settings WHERE key = ?", key).Scan(&value)
+	if err != nil {
+		return "", err
+	}
+	return value, nil
+}
+
+// SetSetting sets a setting value by key
+func (db *DB) SetSetting(key, value string) error {
+	_, err := db.Exec(`
+		INSERT INTO settings (key, value) VALUES (?, ?)
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value
+	`, key, value)
+	return err
+}
+
+// GetAutoCleanHours returns the auto-clean hours setting (0 = disabled)
+func (db *DB) GetAutoCleanHours() (int, error) {
+	value, err := db.GetSetting("auto_clean_hours")
+	if err != nil {
+		return 0, nil // Default to disabled if setting not found
+	}
+	hours, err := strconv.Atoi(value)
+	if err != nil {
+		return 0, nil
+	}
+	return hours, nil
+}
+
+// SetAutoCleanHours sets the auto-clean hours setting
+func (db *DB) SetAutoCleanHours(hours int) error {
+	return db.SetSetting("auto_clean_hours", strconv.Itoa(hours))
+}
+
+// CleanupOldDoneTasks deletes tasks that have been in Done column for longer than the specified hours
+// Returns the number of deleted tasks
+func (db *DB) CleanupOldDoneTasks(hours int) (int64, error) {
+	if hours <= 0 {
+		return 0, nil // Cleanup disabled
+	}
+
+	// Calculate the cutoff time
+	cutoff := time.Now().Add(-time.Duration(hours) * time.Hour)
+
+	result, err := db.Exec(`
+		DELETE FROM tasks
+		WHERE done_at IS NOT NULL AND done_at < ?
+	`, cutoff)
+	if err != nil {
+		return 0, err
+	}
+
+	return result.RowsAffected()
 }

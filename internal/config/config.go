@@ -11,19 +11,21 @@ import (
 
 // Config holds the application configuration
 type Config struct {
-	Port         int    // Server port
-	DataDir      string // Directory for data storage (SQLite DB)
-	Theme        string // Default theme: light, dark, system
-	CSRFKey      []byte // CSRF protection key (32 bytes)
-	AuthUsername string // Basic auth username (empty = disabled)
-	AuthPassword string // Basic auth password (empty = disabled)
+	Port           int    // Server port
+	DataDir        string // Directory for data storage (SQLite DB)
+	Theme          string // Default theme: light, dark, system
+	CSRFKey        []byte // CSRF protection key (32 bytes)
+	AuthUsername   string // Basic auth username (empty = disabled)
+	AuthPassword   string // Basic auth password (empty = disabled)
+	AutoCleanHours int    // Hours to keep tasks in Done column (0 = disabled)
 }
 
 // Default configuration values
 const (
-	DefaultPort    = 8080
-	DefaultDataDir = "./data"
-	DefaultTheme   = "system"
+	DefaultPort           = 8080
+	DefaultDataDir        = "./data"
+	DefaultTheme          = "system"
+	DefaultAutoCleanHours = 0 // Disabled by default
 )
 
 // Load reads configuration from environment variables and optional config file
@@ -58,6 +60,13 @@ func Load(configPath string) (*Config, error) {
 	// Load authentication credentials (optional)
 	cfg.AuthUsername = os.Getenv("TMANOZ_AUTH_USER")
 	cfg.AuthPassword = os.Getenv("TMANOZ_AUTH_PASS")
+
+	// Load auto-clean setting (optional, default 0 = disabled)
+	if autoClean := os.Getenv("TMANOZ_AUTO_CLEAN_HOURS"); autoClean != "" {
+		if h, err := strconv.Atoi(autoClean); err == nil && h >= 0 {
+			cfg.AutoCleanHours = h
+		}
+	}
 
 	// Generate or load CSRF key
 	csrfKey, err := loadOrGenerateCSRFKey(cfg.DataDir)

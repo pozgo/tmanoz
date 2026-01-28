@@ -72,6 +72,42 @@ func main() {
 		IdleTimeout:  60 * time.Second,
 	}
 
+	// Create context for cleanup goroutine
+	cleanupCtx, cleanupCancel := context.WithCancel(context.Background())
+	defer cleanupCancel()
+
+	// Start background cleanup goroutine for Done column auto-clean
+	go func() {
+		ticker := time.NewTicker(15 * time.Minute) // Check every 15 minutes
+		defer ticker.Stop()
+
+		for {
+			select {
+			case <-cleanupCtx.Done():
+				slog.Info("cleanup goroutine stopped")
+				return
+			case <-ticker.C:
+				// Get auto-clean hours from database settings
+				hours, err := db.GetAutoCleanHours()
+				if err != nil {
+					slog.Warn("failed to get auto-clean hours", "error", err)
+					continue
+				}
+				if hours <= 0 {
+					continue // Cleanup disabled
+				}
+
+				// Run cleanup
+				deleted, err := db.CleanupOldDoneTasks(hours)
+				if err != nil {
+					slog.Warn("failed to cleanup old done tasks", "error", err)
+				} else if deleted > 0 {
+					slog.Info("cleaned up old done tasks", "deleted", deleted, "hours", hours)
+				}
+			}
+		}
+	}()
+
 	// Start server in goroutine
 	go func() {
 		slog.Info("starting server", "port", cfg.Port, "version", version)
@@ -85,6 +121,9 @@ func main() {
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
+
+	// Stop cleanup goroutine
+	cleanupCancel()
 
 	slog.Info("shutting down server...")
 

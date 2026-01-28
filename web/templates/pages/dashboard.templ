@@ -16,10 +16,7 @@ templ Dashboard(board *models.Board, theme string, csrfToken string) {
 			<!-- Board Section -->
 			<div class="flex-1 overflow-hidden">
 				<div class="h-full px-4 py-6 overflow-y-auto">
-					<div class="mb-6">
-						<h1 class="text-3xl font-bold">{ board.Name }</h1>
-						<p class="text-base-content/60">{ board.Description }</p>
-					</div>
+					@components.BoardHeader(board.Name, board.Description)
 					<div id="board" class="flex gap-4 overflow-x-auto pb-4">
 						@components.Columns(board.Columns)
 					</div>
@@ -87,6 +84,11 @@ templ DashboardScripts() {
 								column_id: parseInt(newColumnId),
 								position: newPosition
 							})
+						}).then(response => {
+							if (response.ok) {
+								// Trigger taskChanged event for HTMX listeners (summary sidebar)
+								document.body.dispatchEvent(new CustomEvent('taskChanged'));
+							}
 						});
 					}
 				});
